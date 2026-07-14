@@ -52,6 +52,7 @@ Entrega2/
 │
 ├─ IEEE.tex                     ← Informe LaTeX (formato IEEEtran, 3–5 páginas)
 └─ Entregable_2__OH.pdf         ← Informe compilado (regenerar con pdflatex tras editar el .tex)
+└─Nueva version Informe-TSP.pdf - PDF generado en Overleaf luego de haber ejecutado el archivo .tex de esta version de la implementacion del trabajo
 ```
 
 **Regla clave:** `Pruebas.ipynb` y `tsp_v2.py` **contienen el mismo código**. Está duplicado por conveniencia:
