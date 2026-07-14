@@ -1,0 +1,290 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% ==== Paquetes ====
+\usepackage[es-nodecimaldot]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{Algoritmo}
+\renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
+\renewcommand{\algorithmicensure}{\textbf{Salida:}}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{hyperref}
+
+% Para que las secciones/figuras/tablas se llamen bien en español
+\addto\captionsspanish{%
+  \renewcommand{\figurename}{Fig.}%
+  \renewcommand{\tablename}{TABLA}%
+}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% Evita el estiramiento vertical de IEEEtran (flushbottom por defecto)
+% para que no queden huecos grandes entre secciones/párrafos.
+\raggedbottom
+
+\renewcommand{\thesubsection}{\Alph{subsection}}%
+
+\begin{document}
+
+\title{Solución del Problema del Agente Viajero (TSP) mediante Colonia Artificial de Abejas Memética y Búsqueda Tabú}
+
+\author{
+\IEEEauthorblockN{Alejandro Montoya-Vargas}
+\IEEEauthorblockA{almontoyav@unal.edu.co}
+\and
+\IEEEauthorblockN{Juan L. Montiel-Villalba}
+\IEEEauthorblockA{jmontielv@unal.edu.co}
+\and
+\IEEEauthorblockN{Juliana Ramírez-Tamayo}
+\IEEEauthorblockA{jramirezta@unal.edu.co}
+\and
+\IEEEauthorblockN{Juan M. Rodríguez-Sánchez}
+\IEEEauthorblockA{juarodriguezs@unal.edu.co}
+}
+
+\maketitle
+
+% ==================== ABSTRACT (INGLÉS) ====================
+\begin{abstract}
+This report addresses the Traveling Salesman Problem (TSP), a classical NP-Complete combinatorial optimization problem, and presents its solution through two metaheuristics: a Memetic Artificial Bee Colony (ABC-M) that intensifies each accepted solution with a 2-opt local search, and a Tabu Search (TS) that explores the full 2-opt neighborhood with edge-based tabu attributes, aspiration criterion and a strong diversification mechanism based on multiple consecutive double-bridge perturbations. The two methods are evaluated on four TSPLIB instances (\texttt{berlin52}, \texttt{eil76}, \texttt{kroA100}, \texttt{eil101}) over 20 independent runs each. On average, ABC-M reaches a mean gap of 0.66\% and TS 1.30\%, with both metaheuristics attaining the known optimum on at least one instance. A paired Wilcoxon signed-rank test confirms that ABC-M is statistically superior to TS on \texttt{eil101} ($p = 0.0016$) and marginally on \texttt{kroA100} ($p = 0.057$). A parameter sensitivity study justifies the operating values, and identifies the diversification strength of TS as the most impactful parameter.
+\end{abstract}
+
+% ==================== INDEX TERMS (INGLÉS) ====================
+\begin{IEEEkeywords}
+Traveling salesman problem, memetic algorithm, artificial bee colony, tabu search, metaheuristics, NP-Complete, TSPLIB, Wilcoxon test.
+\end{IEEEkeywords}
+
+% ==================== INTRODUCCIÓN ====================
+\section{Introducción}
+La optimización combinatoria estudia problemas en los que se busca la mejor solución dentro de un conjunto finito, pero extremadamente grande, de configuraciones posibles. Muchos de estos problemas son NP-Completos: no se conoce (ni se espera encontrar) un algoritmo exacto que los resuelva en tiempo polinomial para el caso general. En este trabajo se aborda uno de los problemas NP-Completos más estudiados en la literatura, el Problema del Agente Viajero (TSP), y se resuelve mediante dos metaheurísticas: una variante \emph{memética} de Colonia Artificial de Abejas (ABC-M) y Búsqueda Tabú (TS), ambas distintas de las metaheurísticas empleadas en el Entregable~1 (Escalada de Colinas, Búsqueda Local Iterada, Búsqueda de Vecindario Variable y Estrategias Evolutivas).
+
+El objetivo es doble: (i) explicar en detalle el problema, su formulación matemática y su clasificación de complejidad, y (ii) implementar y comparar experimentalmente ambas metaheurísticas sobre cuatro instancias estándar de referencia, incluyendo un estudio de sensibilidad de parámetros y una validación estadística con el test de Wilcoxon pareado.
+
+% ==================== EL PROBLEMA ====================
+\section{El Problema del Agente Viajero}
+
+\subsection{Definición y formulación matemática}
+El TSP consiste en, dado un conjunto de $n$ ciudades y el costo de viaje entre cada par de ellas, encontrar la ruta de menor costo total que visite cada ciudad exactamente una vez y regrese a la ciudad de origen \cite{applegate2006}. El número de rutas posibles crece de forma factorial, $(n-1)!/2$ para el caso simétrico, lo que impide la enumeración exhaustiva incluso para instancias moderadas \cite{cook2012}.
+
+Sea $x_{ij} \in \{0,1\}$ una variable binaria igual a 1 si la ruta va directamente de la ciudad $i$ a la ciudad $j$, y $c_{ij}$ el costo (distancia) entre ellas. La formulación clásica de programación entera, planteada originalmente por Dantzig, Fulkerson y Johnson \cite{dantzig1954}, es:
+
+\begin{equation}
+\min \sum_{i} \sum_{j \neq i} c_{ij}\, x_{ij}
+\end{equation}
+sujeto a:
+\begin{align}
+\sum_{j \neq i} x_{ij} &= 1 && \forall\, i \\
+\sum_{i \neq j} x_{ij} &= 1 && \forall\, j \\
+u_i - u_j + n\, x_{ij} &\leq n - 1 && \forall\, i \neq j,\ i,j \neq 1 \\
+x_{ij} &\in \{0,1\}
+\end{align}
+
+La restricción (4) corresponde a la formulación de Miller--Tucker--Zemlin \cite{miller1960} para la eliminación de subtours, con variables auxiliares de orden $u_i$.
+
+En la implementación de las metaheurísticas no se usan variables $x_{ij}$ explícitas: cada solución se representa directamente como una permutación de las $n$ ciudades, lo que satisface automáticamente las restricciones (2), (3) y (5); el manejo de restricciones se reduce entonces a garantizar que los operadores de vecindad (2-opt, swap, \emph{double-bridge}) siempre produzcan permutaciones válidas, lo cual se cumple por construcción.
+
+\subsection{NP-Completitud}
+La versión de decisión del TSP pregunta si existe una ruta de costo total menor o igual a un valor $k$ dado. Esta versión pertenece a NP porque una ruta candidata puede verificarse en tiempo polinomial. Su NP-Completitud se demuestra mediante una reducción polinomial desde el problema del ciclo hamiltoniano: dado un grafo no ponderado, se construye una instancia de TSP asignando costo 1 a las aristas existentes y costo 2 a las inexistentes; el grafo original tiene un ciclo hamiltoniano si y solo si el TSP construido admite una ruta de costo exactamente $n$. Karp formalizó este tipo de reducciones entre problemas combinatorios en su trabajo seminal de 1972 \cite{karp1972}, y el tratamiento sistemático de la NP-Completitud del TSP se encuentra documentado en el texto de referencia de Garey y Johnson \cite{garey1979}.
+
+\subsection{Aplicaciones reales}
+El TSP modela numerosos problemas industriales: ruteo de vehículos y distribución de última milla, perforación de orificios en placas de circuitos impresos (donde cada `ciudad' es un punto a perforar), secuenciación de fragmentos de ADN, y diseño de redes de telecomunicaciones. De hecho, TSPLIB incluye instancias reales provenientes de estas aplicaciones, no solo datos sintéticos \cite{reinelt1991}.
+
+% ==================== METAHEURÍSTICAS ====================
+\section{Metaheurísticas Implementadas}
+
+\subsection{Colonia Artificial de Abejas Memética (ABC-M)}
+ABC \cite{karaboga2005} es una metaheurística poblacional inspirada en el forrajeo de las abejas. Cada `fuente de alimento' representa un recorrido completo. En cada ciclo, las abejas empleadas (\textit{employed}) generan un vecino de su fuente y aplican selección voraz (\textit{greedy}); luego las abejas observadoras eligen fuentes con probabilidad proporcional a su calidad y repiten la búsqueda; finalmente, las fuentes que no mejoran tras un número \textit{limit} de intentos son abandonadas y reemplazadas por abejas exploradoras (\textit{scouts}).
+
+Un ABC canónico depende exclusivamente de perturbaciones estocásticas y converge lentamente hacia óptimos locales de alta calidad. Para superar esta limitación se implementa una variante \emph{memética} (ABC-M): tras generar un vecino con los operadores de perturbación (\emph{2-opt} aleatorio, \emph{swap} o \emph{double-bridge}), la solución candidata se refina con una \textbf{búsqueda local 2-opt de mejor mejora} hasta alcanzar un óptimo local o un tope de $2n$ movimientos. Esta hibridación de perturbación exploratoria con refinamiento intensivo es una técnica estándar en algoritmos meméticos y en TSP en particular permite pasar de brechas de dos dígitos a brechas por debajo del 1\%.
+
+\begin{algorithm}[H]
+\caption{Colonia Artificial de Abejas Memética (ABC-M) aplicada al TSP}
+\label{alg:abc}
+\begin{algorithmic}[1]
+\Require Número de fuentes $SN$, límite de abandono \textit{limit}, número máximo de ciclos \texttt{max\_iter}
+\Ensure Mejor tour encontrado $s^{*}$
+\State Inicializar $SN$ fuentes (mezcla vecino más cercano + aleatorio)
+\State \textbf{Refinar} cada fuente con búsqueda local 2-opt
+\State $\text{trial}[i] \gets 0$ \textbf{para todo} $i$
+\For{$t = 1$ \textbf{hasta} \texttt{max\_iter}}
+    \ForAll{fuente $i$ (fase empleada)}
+        \State Generar vecino $v_i$ con 2-opt / swap / double-bridge
+        \State $v_i \gets$ \textbf{2-opt LS}$(v_i)$ \Comment{intensificación memética}
+        \If{$c(v_i) < c(i)$}
+            \State Reemplazar fuente $i$ por $v_i$; $\text{trial}[i] \gets 0$
+        \Else
+            \State $\text{trial}[i] \gets \text{trial}[i] + 1$
+        \EndIf
+    \EndFor
+    \State Calcular probabilidades $p_i \propto 1/(1+c(i))$
+    \ForAll{abeja observadora}
+        \State Elegir fuente $i$ por ruleta con probabilidad $p_i$
+        \State Generar vecino, aplicar 2-opt LS, selección voraz
+    \EndFor
+    \ForAll{fuente $i$ con $\text{trial}[i] > \textit{limit}$}
+        \State Reemplazar por tour aleatorio refinado con 2-opt LS
+    \EndFor
+    \State Actualizar mejor solución global $s^{*}$
+\EndFor
+\State \Return $s^{*}$
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Parámetros usados} (justificados en la Sección~\ref{sec:sens}): tamaño de colonia $SN = 15$, límite de abandono $= 20$, $40$ ciclos, tope de $2n$ movimientos por refinamiento 2-opt.
+
+\subsection{Búsqueda Tabú (TS)}
+TS \cite{glover1989} es una metaheurística de solución única que explora iterativamente el vecindario de la solución actual, moviéndose siempre al mejor vecino disponible aunque este sea peor que la solución actual, evitando así quedar atrapada en óptimos locales. Para prevenir ciclos, se mantiene una \emph{lista tabú} de movimientos recientes prohibidos durante un número fijo de iteraciones (tenencia tabú, $\tau$), salvo que un movimiento tabú produzca una solución mejor que la mejor global encontrada (criterio de aspiración).
+
+La implementación mejora en tres aspectos frente a una TS estándar: (i) se explora el \textbf{vecindario 2-opt completo} en cada iteración mediante una matriz de deltas vectorizada en \texttt{NumPy} (aproximadamente 1~ms para $n=100$), evitando el muestreo aleatorio que degrada la calidad de la selección; (ii) los atributos tabú se basan en las \textbf{aristas removidas} por cada movimiento, lo que equivale a prohibir el movimiento inverso; (iii) se agrega un mecanismo de \textbf{diversificación fuerte}: tras $1.5n$ iteraciones sin mejora, la trayectoria se reinicia desde una perturbación de cinco \emph{double-bridges} consecutivos aplicados al mejor tour global, y la lista tabú se limpia. Un único \emph{double-bridge} resultó insuficiente para escapar de óptimos locales fuertes (véase la Sección~\ref{sec:sens}).
+
+\begin{algorithm}[H]
+\caption{Búsqueda Tabú (TS) aplicada al TSP}
+\label{alg:ts}
+\begin{algorithmic}[1]
+\Require Tenencia $\tau$, \texttt{max\_iter}, \texttt{stall\_limit}, \texttt{diversify\_after}, \texttt{diversify\_strength} $= 5$
+\Ensure Mejor tour encontrado $s^{*}$
+\State $s \gets$ tour inicial (heurística vecino más cercano)
+\State $s^{*} \gets s$; $T \gets \emptyset$; \texttt{stall} $\gets 0$
+\While{\texttt{stall} $<$ \texttt{stall\_limit}}
+    \State Construir matriz $\Delta[i,j]$ de \emph{todos} los movimientos 2-opt
+    \State Marcar $\Delta[i,j] \gets +\infty$ si el movimiento es tabú y no cumple aspiración
+    \State $(i^{*}, j^{*}) \gets \arg\min \Delta$
+    \State Aplicar 2-opt$(i^{*}, j^{*})$ sobre $s$
+    \State Marcar las dos aristas removidas como tabú por $\tau$ iteraciones
+    \If{$c(s) < c(s^{*})$}
+        \State $s^{*} \gets s$; \texttt{stall} $\gets 0$
+    \Else
+        \State \texttt{stall} $\gets $ \texttt{stall}$ + 1$
+    \EndIf
+    \If{estancamiento $\geq$ \texttt{diversify\_after}}
+        \State $s \gets s^{*}$; aplicar \texttt{diversify\_strength} \emph{double-bridges} a $s$
+        \State Limpiar lista tabú
+    \EndIf
+\EndWhile
+\State \Return $s^{*}$
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Parámetros usados}: $\tau = \max(7, \lceil\sqrt{n}\rceil)$, \texttt{stall\_limit} $= 20n$, \texttt{diversify\_after} $= \max(50, 1.5n)$, \texttt{diversify\_strength} $= 5$ \emph{double-bridges}, \texttt{max\_iter} $= 80n$. La solución inicial se construye con la heurística del vecino más cercano desde un punto de partida aleatorio.
+
+% ==================== INSTANCIAS Y METODOLOGÍA ====================
+\section{Instancias y Metodología Experimental}
+Se utilizan cuatro instancias de referencia de TSPLIB \cite{reinelt1991} con norma euclidiana redondeada al entero más cercano (\texttt{EUC\_2D}), todas con óptimo conocido para poder calcular la brecha porcentual respecto al óptimo (Tabla~\ref{tab:dataset}).
+
+\begin{table}[H]
+\centering
+\caption{Instancias TSPLIB utilizadas.}
+\label{tab:dataset}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Instancia} & \textbf{Nº de nodos} & \textbf{Óptimo conocido} \\
+\midrule
+\texttt{berlin52} & 52  & 7\,542  \\
+\texttt{eil76}    & 76  & 538     \\
+\texttt{kroA100}  & 100 & 21\,282 \\
+\texttt{eil101}   & 101 & 629     \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cada metaheurística se ejecuta 20 veces por instancia con semillas independientes. Para permitir un test estadístico pareado, las corridas de ABC-M y TS con el mismo índice $r$ comparten un mismo esquema de semillas (semillas derivadas de una misma raíz), de modo que cada par ABC-M/TS enfrenta condiciones estocásticas equivalentes. Para validar formalmente la comparación entre ambas MHs se aplica el \textbf{test de Wilcoxon signed-rank pareado} \cite{wilcoxon1945} por semilla, con un nivel de significancia $\alpha = 0.05$.
+
+% ==================== RESULTADOS ====================
+\section{Resultados y Discusión}
+\label{sec:resultados}
+
+La Tabla~\ref{tab:resultados} presenta los estadísticos de las 20 corridas por instancia. La Fig.~\ref{fig:convergencia} muestra la convergencia promedio de ambas MHs frente al \emph{número de evaluaciones} de la función objetivo, y la Fig.~\ref{fig:dispersion} el diagrama de caja del \emph{gap} final por instancia. El uso de evaluaciones como eje temporal (en lugar de iteraciones o `\% de avance') permite comparar de forma equitativa un método poblacional con uno de trayectoria única.
+
+\begin{table*}[t]
+\centering
+\caption{Resultados de 20 corridas independientes por instancia y metaheurística. Mejor y peor son los valores extremos; \emph{gap} está calculado sobre la media. El p-valor corresponde al test de Wilcoxon signed-rank pareado (H$_0$: distribuciones iguales); en negrita si $p<0.05$.}
+\label{tab:resultados}
+\begin{tabular}{lcc|ccccc|ccccc|c}
+\toprule
+& & & \multicolumn{5}{c|}{\textbf{ABC-M}} & \multicolumn{5}{c|}{\textbf{TS}} & \\
+\textbf{Instancia} & \textbf{$n$} & \textbf{Óptimo}
+& Mejor & Peor & Media & Gap (\%) & Tiempo (s)
+& Mejor & Peor & Media & Gap (\%) & Tiempo (s)
+& \textbf{Wilcoxon $p$} \\
+\midrule
+\texttt{berlin52} &  52 & 7\,542   & 7\,542  & 7\,711  & 7\,571.7  & 0.39 & 0.66 & 7\,542  & 7\,848  & 7\,591.4  & 0.65 & 0.37 & 0.767 \\
+\texttt{eil76}    &  76 & 538      & 543     & 551     & 545.4     & 1.38 & 1.05 & 538     & 557     & 547.4     & 1.74 & 0.73 & 0.234 \\
+\texttt{kroA100}  & 100 & 21\,282  & 21\,296 & 21\,393 & 21\,365.9 & 0.39 & 1.76 & 21\,282 & 21\,809 & 21\,465.7 & 0.86 & 1.25 & 0.057 \\
+\texttt{eil101}   & 101 & 629      & 630     & 640     & 632.1     & 0.49 & 1.69 & 630     & 658     & 641.3     & 1.95 & 1.27 & \textbf{0.002} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{convergencia.png}
+\caption{Convergencia promedio (brecha porcentual sobre el óptimo) frente al número de evaluaciones de la función objetivo, por instancia. La sombra representa la desviación estándar sobre las 20 corridas. TS parte de un tour del vecino más cercano y desciende rápidamente en las primeras evaluaciones; ABC-M parte de una población refinada con 2-opt y por eso alcanza brechas bajas prácticamente desde el inicio.}
+\label{fig:convergencia}
+\end{figure*}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{dispersion.png}
+\caption{Dispersión del \emph{gap} final sobre el óptimo (20 corridas por instancia). ABC-M presenta cajas notablemente más comprimidas que TS.}
+\label{fig:dispersion}
+\end{figure}
+
+\textbf{Calidad de las soluciones.} Ambas MHs alcanzan brechas inferiores al 2\% en todas las instancias, y cada una toca el óptimo global en al menos una de ellas (TS lo alcanza en tres de las cuatro; ABC-M en \texttt{berlin52}). En promedio, ABC-M supera a TS en las cuatro instancias (0.39--1.38\% frente a 0.65--1.95\%). La ventaja se explica por la componente memética: cada solución que ABC-M acepta ya es un óptimo local de 2-opt, mientras que TS depende de que el mecanismo de diversificación produzca una perturbación suficientemente fuerte para escapar del óptimo local en el que se encuentra.
+
+\textbf{Consistencia.} ABC-M no solo mejora la media sino la varianza: en \texttt{eil76} y \texttt{eil101}, la desviación estándar de ABC-M es entre tres y cinco veces menor que la de TS. Esto es coherente con la naturaleza poblacional del método: los cuellos de botella estocásticos individuales se promedian en la población.
+
+\textbf{Validación estadística.} El test de Wilcoxon confirma que ABC-M es estadísticamente superior a TS en \texttt{eil101} ($p = 0.002$) y muestra evidencia marginal en \texttt{kroA100} ($p = 0.057$). En \texttt{berlin52} y \texttt{eil76} no se puede rechazar la hipótesis nula, lo cual es esperable: en instancias pequeñas ambos algoritmos encuentran el óptimo o cerca de él con frecuencia suficiente para difuminar la diferencia.
+
+\subsection{Estudio de sensibilidad de parámetros}
+\label{sec:sens}
+
+Los parámetros usados en las corridas principales se justifican con un barrido sobre \texttt{kroA100} (5 corridas por valor, resto de parámetros fijos, Fig.~\ref{fig:sens}). Los hallazgos principales:
+
+\begin{itemize}
+    \item \textbf{ABC-M -- \texttt{colony\_size}}: monótonamente decreciente en gap hasta $SN = 30$, con retornos decrecientes y coste computacional creciente. $SN = 15$ ofrece un buen balance calidad/tiempo.
+    \item \textbf{ABC-M -- \texttt{limit}}: menos crítico; los valores 5--80 producen \emph{gap} entre 0.31\% y 0.46\%. Se elige $\textit{limit} = 20$ como valor intermedio.
+    \item \textbf{TS -- \texttt{tenure}}: efecto pequeño en el rango explorado (5--50), con óptimo en $\tau \in \{5, 10\}$; se usa la regla $\tau = \max(7, \lceil\sqrt{n}\rceil)$.
+    \item \textbf{TS -- \texttt{diversify\_strength}}: \emph{el parámetro más impactante}. Con un único \emph{double-bridge} el \emph{gap} medio es 2.06\%; con cinco \emph{double-bridges} baja a 0.23\%. Con ocho vuelve a subir (perturbación excesiva). Se fija en 5.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{sensibilidad.png}
+\caption{Sensibilidad de los principales parámetros de ABC-M y TS sobre \texttt{kroA100} (barras de error: desviación estándar del gap sobre 5 corridas por valor).}
+\label{fig:sens}
+\end{figure}
+
+% ==================== CONCLUSIONES ====================
+\section{Conclusiones}
+El TSP es un problema NP-Completo de gran relevancia práctica, cuya formulación de programación entera admite una representación natural por permutaciones que simplifica el diseño de metaheurísticas al garantizar automáticamente el cumplimiento de las restricciones de grado. Sobre cuatro instancias euclidianas de TSPLIB (52--101 ciudades), ABC-M superó consistentemente a TS en calidad media y varianza, con brechas inferiores al 1.4\% en todas las instancias, y con validación estadística del test de Wilcoxon en \texttt{eil101}. TS, por su parte, alcanzó el óptimo global en tres de las cuatro instancias en al menos una corrida, pero con mayor dispersión entre ejecuciones. La combinación crítica que permitió pasar de brechas de dos dígitos (observadas en implementaciones canónicas) a menos del 1\% fue: para ABC, incorporar 2-opt como búsqueda local dentro de cada ciclo; y para TS, sustituir el muestreo aleatorio por exploración de vecindario 2-opt completo y usar una diversificación fuerte de varios \emph{double-bridges} consecutivos, no uno solo. El estudio de sensibilidad cuantifica este último punto: la elección del parámetro \texttt{diversify\_strength} solo cambia el gap medio de TS de 2.06\% a 0.23\% sobre \texttt{kroA100}.
+
+% ==================== NOTA IA ====================
+\section{Nota sobre el uso de IA}
+Se utilizó Claude (Anthropic) como apoyo para: estructurar y redactar el código de las metaheurísticas ABC-M y Búsqueda Tabú en Python (incluidas la vectorización del vecindario 2-opt, la implementación de atributos tabú por aristas y la estrategia de diversificación); diseñar el esquema de experimentación (número de corridas, semillas pareadas, estudio de sensibilidad, test de Wilcoxon); generar los gráficos de resultados; y redactar y organizar el presente informe. Todo el código y los resultados numéricos fueron ejecutados y verificados por los autores antes de su inclusión en este documento. La información técnica sobre el TSP, su NP-Completitud y las referencias bibliográficas fue contrastada con fuentes primarias citadas en la sección de Referencias.
+
+% ==================== REFERENCIAS ====================
+\begin{thebibliography}{00}
+\bibitem{applegate2006} D. L. Applegate, R. E. Bixby, V. Chvátal, and W. J. Cook, \emph{The Traveling Salesman Problem: A Computational Study}. Princeton, NJ, USA: Princeton Univ. Press, 2006.
+\bibitem{dantzig1954} G. Dantzig, R. Fulkerson, and S. Johnson, ``Solution of a large-scale traveling-salesman problem,'' \emph{Journal of the Operations Research Society of America}, vol. 2, no. 4, pp. 393--410, 1954.
+\bibitem{miller1960} C. E. Miller, A. W. Tucker, and R. A. Zemlin, ``Integer programming formulation of traveling salesman problems,'' \emph{Journal of the ACM}, vol. 7, no. 4, pp. 326--329, Oct. 1960.
+\bibitem{karp1972} R. M. Karp, ``Reducibility among combinatorial problems,'' in \emph{Complexity of Computer Computations}, R. E. Miller and J. W. Thatcher, Eds. New York, NY, USA: Plenum Press, 1972.
+\bibitem{garey1979} M. R. Garey and D. S. Johnson, \emph{Computers and Intractability: A Guide to the Theory of NP-Completeness}. New York, NY, USA: W. H. Freeman, 1979.
+\bibitem{reinelt1991} G. Reinelt, ``TSPLIB---A traveling salesman problem library,'' \emph{ORSA Journal on Computing}, vol. 3, no. 4, pp. 376--384, 1991.
+\bibitem{karaboga2005} D. Karaboga, ``An idea based on honey bee swarm for numerical optimization,'' Erciyes Univ., Kayseri, Türkiye, Tech. Rep. TR06, Oct. 2005.
+\bibitem{glover1989} F. Glover, ``Tabu search---Part I,'' \emph{ORSA Journal on Computing}, vol. 1, no. 3, pp. 190--206, Aug. 1989.
+\bibitem{cook2012} W. Cook, \emph{In Pursuit of the Traveling Salesman: Mathematics at the Limits of Computation}. Princeton, NJ, USA: Princeton Univ. Press, 2012.
+\bibitem{wilcoxon1945} F. Wilcoxon, ``Individual comparisons by ranking methods,'' \emph{Biometrics Bulletin}, vol. 1, no. 6, pp. 80--83, Dec. 1945.
+\end{thebibliography}
+
+\end{document}

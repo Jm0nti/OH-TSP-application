@@ -1,0 +1,178 @@
+{
+  "abc_colony_size": [
+    {
+      "param": "colony_size",
+      "value": 5,
+      "mean_cost": 21405.8,
+      "std_cost": 25.6,
+      "gap_%": 0.5817122450897438,
+      "time_total_s": 3.1915438175201416
+    },
+    {
+      "param": "colony_size",
+      "value": 10,
+      "mean_cost": 21379.8,
+      "std_cost": 16.166632302368974,
+      "gap_%": 0.4595432760078906,
+      "time_total_s": 7.0676774978637695
+    },
+    {
+      "param": "colony_size",
+      "value": 15,
+      "mean_cost": 21370.4,
+      "std_cost": 13.484806264830059,
+      "gap_%": 0.41537449487830774,
+      "time_total_s": 11.275867462158203
+    },
+    {
+      "param": "colony_size",
+      "value": 20,
+      "mean_cost": 21377.0,
+      "std_cost": 14.791889669680478,
+      "gap_%": 0.446386617799079,
+      "time_total_s": 13.590232133865356
+    },
+    {
+      "param": "colony_size",
+      "value": 30,
+      "mean_cost": 21361.0,
+      "std_cost": 10.507140429250958,
+      "gap_%": 0.3712057137487078,
+      "time_total_s": 20.316134214401245
+    }
+  ],
+  "abc_limit": [
+    {
+      "param": "limit",
+      "value": 5,
+      "mean_cost": 21347.2,
+      "std_cost": 25.6,
+      "gap_%": 0.3063621840052661,
+      "time_total_s": 20.54762578010559
+    },
+    {
+      "param": "limit",
+      "value": 10,
+      "mean_cost": 21365.8,
+      "std_cost": 11.6,
+      "gap_%": 0.39375998496381576,
+      "time_total_s": 13.477862358093262
+    },
+    {
+      "param": "limit",
+      "value": 20,
+      "mean_cost": 21370.4,
+      "std_cost": 13.484806264830059,
+      "gap_%": 0.41537449487830774,
+      "time_total_s": 9.607580423355103
+    },
+    {
+      "param": "limit",
+      "value": 40,
+      "mean_cost": 21379.0,
+      "std_cost": 15.582040944625964,
+      "gap_%": 0.45578423080537545,
+      "time_total_s": 8.345712661743164
+    },
+    {
+      "param": "limit",
+      "value": 80,
+      "mean_cost": 21367.0,
+      "std_cost": 37.73062416658383,
+      "gap_%": 0.399398552767597,
+      "time_total_s": 6.324296951293945
+    }
+  ],
+  "ts_tenure": [
+    {
+      "param": "tenure",
+      "value": 5,
+      "mean_cost": 21331.0,
+      "std_cost": 44.2402531638326,
+      "gap_%": 0.23024151865426182,
+      "time_total_s": 7.867288827896118
+    },
+    {
+      "param": "tenure",
+      "value": 10,
+      "mean_cost": 21331.0,
+      "std_cost": 44.2402531638326,
+      "gap_%": 0.23024151865426182,
+      "time_total_s": 7.551455736160278
+    },
+    {
+      "param": "tenure",
+      "value": 15,
+      "mean_cost": 21350.4,
+      "std_cost": 71.35993273539431,
+      "gap_%": 0.32139836481534373,
+      "time_total_s": 7.088948011398315
+    },
+    {
+      "param": "tenure",
+      "value": 20,
+      "mean_cost": 21350.4,
+      "std_cost": 71.35993273539431,
+      "gap_%": 0.32139836481534373,
+      "time_total_s": 7.316546678543091
+    },
+    {
+      "param": "tenure",
+      "value": 30,
+      "mean_cost": 21362.6,
+      "std_cost": 63.392744064285466,
+      "gap_%": 0.37872380415373813,
+      "time_total_s": 8.225305318832397
+    },
+    {
+      "param": "tenure",
+      "value": 50,
+      "mean_cost": 21362.6,
+      "std_cost": 63.392744064285466,
+      "gap_%": 0.37872380415373813,
+      "time_total_s": 8.609953880310059
+    }
+  ],
+  "ts_diversify_strength": [
+    {
+      "param": "diversify_strength",
+      "value": 1,
+      "mean_cost": 21721.4,
+      "std_cost": 179.53562320609242,
+      "gap_%": 2.064655577483326,
+      "time_total_s": 3.3806650638580322
+    },
+    {
+      "param": "diversify_strength",
+      "value": 2,
+      "mean_cost": 21591.2,
+      "std_cost": 237.72370517051934,
+      "gap_%": 1.4528709707734269,
+      "time_total_s": 6.905210971832275
+    },
+    {
+      "param": "diversify_strength",
+      "value": 3,
+      "mean_cost": 21462.8,
+      "std_cost": 76.60391634897005,
+      "gap_%": 0.8495442157691913,
+      "time_total_s": 5.954061031341553
+    },
+    {
+      "param": "diversify_strength",
+      "value": 5,
+      "mean_cost": 21331.0,
+      "std_cost": 44.2402531638326,
+      "gap_%": 0.23024151865426182,
+      "time_total_s": 7.867067575454712
+    },
+    {
+      "param": "diversify_strength",
+      "value": 8,
+      "mean_cost": 21478.4,
+      "std_cost": 156.7323833800788,
+      "gap_%": 0.9228455972183134,
+      "time_total_s": 5.855149269104004
+    }
+  ]
+}
