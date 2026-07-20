@@ -140,7 +140,7 @@ def plot_dispersion(summary):
     ax.set_xticks(labels_at)
     ax.set_xticklabels(label_txt)
     ax.set_ylabel("Gap sobre el optimo (%)")
-    ax.set_title("Dispersion del gap final (20 corridas independientes)")
+    ax.set_title("Dispersion del gap final (35 corridas independientes)")
     ax.grid(alpha=0.3, axis="y")
 
     # Leyenda manual

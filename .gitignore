@@ -2,3 +2,13 @@
 venv/
 env/
 ENV/
+
+*.pdf
+*.png
+*.jpg
+*.tex
+update_report.py
+Pruebas.ipynb
+IEEE.tex
+
+carpeta_entrega_2/

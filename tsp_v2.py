@@ -421,7 +421,7 @@ def tabu_search_tsp(dist, max_iter=None, tenure=None,
 # 5) EXPERIMENTOS: multiples instancias, multiples semillas
 # ============================================================================
 
-def run_instance(instance_path, n_runs=20, seed_base=1000,
+def run_instance(instance_path, n_runs=35, seed_base=1000,
                   abc_params=None, ts_params=None, verbose=True):
     coords = load_tsplib(instance_path)
     dist = build_distance_matrix(coords)
@@ -524,7 +524,7 @@ def parameter_sensitivity(instance_path, algo, param_name, param_values,
 
 if __name__ == "__main__":
     INSTANCES = ["berlin52.tsp", "eil76.tsp", "kroA100.tsp", "eil101.tsp"]
-    N_RUNS = 20
+    N_RUNS = 35
 
     all_results = {}
     for path in INSTANCES:
@@ -595,6 +595,7 @@ if __name__ == "__main__":
         fixed_params=dict(max_iter=8000, stall_limit=2000,
                           diversify_after=150, diversify_strength=5),
         n_runs=5)
+
 
     sens_out["ts_diversify_strength"] = parameter_sensitivity(
         "kroA100.tsp", "TS", "diversify_strength", [1, 2, 3, 5, 8],
