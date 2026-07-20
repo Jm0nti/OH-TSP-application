@@ -6,7 +6,7 @@
 
 **Problema:** Agente Viajero (TSP) — NP-Completo.
 
-**Metaheurísticas implementadas** (ambas distintas de las del Entregable 1):
+**Metaheurísticas implementadas**:
 
 1. **ABC-M** — *Memetic Artificial Bee Colony* (poblacional + búsqueda local 2-opt como intensificación).
 2. **TS** — *Tabu Search* con vecindario 2-opt completo, atributos tabú por aristas removidas, criterio de aspiración y diversificación fuerte por múltiples *double-bridges*.
@@ -41,7 +41,7 @@ pip install numpy scipy matplotlib
 
 ---
 
-## Ejecutar el experimento (opcional, ~7 minutos)
+## Ejecutar el experimento
 
 Desde esta carpeta:
 
@@ -71,7 +71,3 @@ El archivo está organizado en 7 bloques comentados:
 El bloque `if __name__ == "__main__":` al final ejecuta todo el experimento y guarda los resúmenes.
 
 ---
-
-## Nota sobre uso de IA
-
-Se utilizó **Claude (Anthropic)** como apoyo para: estructurar y redactar el código de las metaheurísticas, diseñar el esquema experimental (semillas pareadas, sensibilidad, Wilcoxon), y generar gráficos. Todo el código y resultados fueron ejecutados y verificados por los autores. Detalle completo en la §VII del informe.
